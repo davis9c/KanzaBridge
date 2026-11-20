@@ -84,6 +84,10 @@ $routes->group('api/v2', function ($routes) {
     $routes->post('petugas/by-jbtn', 'Api\V2\Petugas::getByJbtn', ['filter' => 'apikey:petugas.by-jbtn']);
     $routes->post('petugas/by-nips', 'Api\V2\Petugas::getByNips', ['filter' => 'apikey:petugas.by-nips']);
     $routes->post('petugas/by-nip', 'Api\V2\Petugas::getByNip', ['filter' => 'apikey:petugas.by-nip']);
+
+    $routes->get('dashboard', 'Api\V2\Dashboard::index', ['filter' => 'apikey:dashboard.read']);
+    $routes->get('dashboard/data', 'Api\V2\Dashboard::index', ['filter' => 'apikey:dashboard.data']);
+    $routes->get('dashboard/(:any)', 'Api\V2\Dashboard::index', ['filter' => 'apikey:dashboard.read']);
 });
 
 /*

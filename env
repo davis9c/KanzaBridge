@@ -41,6 +41,17 @@ JWT_TTL=3600
 #--------------------------------------------------------------------
 app.baseURL = http://localhost:8091/
 APP_PORT = 8091
+
+# Identitas stack Docker (dibaca docker-compose.yml, bukan CI4).
+# Untuk instance lain, salin file ini ke .env.online lalu ubah nilainya.
+COMPOSE_PROJECT_NAME = kanzabridge-local
+CONTAINER_NAME = kanzabridge-local-app
+IMAGE_NAME = kanzabridge-app
+IMAGE_TAG = latest
+APP_BIND_IP = 0.0.0.0
+APP_ENV_FILE = ./.env
+APP_WRITABLE_DIR = ./writable
+
 # If you have trouble with `.`, you could also use `_`.
 # app_baseURL = ''
 # app.forceGlobalSecureRequests = false

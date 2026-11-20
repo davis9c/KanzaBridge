@@ -164,6 +164,23 @@ class ApiScope extends BaseConfig
             'description' => 'Satu petugas dari NIP-nya.',
             'readonly'    => true,
         ],
+
+        'dashboard.read' => [
+            'group'       => 'dashboard',
+            'label'       => 'Data dashboard',
+            'method'      => 'GET',
+            'path'        => 'api/v2/dashboard',
+            'description' => 'Ringkasan KPI dan grafik dashboard RSUD Ar Rozy (rawat inap, IGD, poli, operasi, bayi lahir, pasien, chart harian/poli/tahun, jenis kelamin, penjamin, status kamar, domisili, penyakit bulan ini, tempat tidur per bangsal).',
+            'readonly'    => true,
+        ],
+        'dashboard.data' => [
+            'group'       => 'dashboard',
+            'label'       => 'Data dashboard (alias)',
+            'method'      => 'GET',
+            'path'        => 'api/v2/dashboard/data',
+            'description' => 'Alias path untuk data dashboard yang sama.',
+            'readonly'    => true,
+        ],
     ];
 
     /**
@@ -176,7 +193,8 @@ class ApiScope extends BaseConfig
         'pegawai'  => 'Pegawai',
         'dokter'   => 'Dokter',
         'jabatan'  => 'Jabatan',
-        'petugas'  => 'Petugas',
+        'petugas'    => 'Petugas',
+        'dashboard'  => 'Dashboard',
     ];
 
     /**
@@ -185,7 +203,7 @@ class ApiScope extends BaseConfig
      *
      * @var list<string>
      */
-    public array $groupOrder = ['meta', 'auth', 'user', 'pegawai', 'petugas', 'dokter', 'jabatan'];
+    public array $groupOrder = ['meta', 'auth', 'user', 'pegawai', 'petugas', 'dokter', 'jabatan', 'dashboard'];
 
     public function __construct()
     {
