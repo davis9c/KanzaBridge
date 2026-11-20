@@ -61,4 +61,9 @@ class Format extends BaseConfig
         'application/xml'  => 0,
         'text/xml'         => 0,
     ];
+
+    /**
+     * Kedalaman maksimum json_encode untuk respons JSON.
+     */
+    public int $jsonEncodeDepth = 512;
 }

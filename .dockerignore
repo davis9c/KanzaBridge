@@ -18,6 +18,7 @@ Thumbs.db
 # .env berisi credential database, JWT_SECRET, dan HASHIDS_SALT.
 # Di-mount saat runtime oleh docker-compose.yml, bukan dibaked ke image.
 .env
+.env.*
 .env copy
 *.env.local
 

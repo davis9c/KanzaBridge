@@ -55,7 +55,7 @@ fix_writable_perms
 # default Config/*.php: baseURL dan credential database jadi kosong.
 if [ ! -f "$APP_DIR/.env" ]; then
 	warn "Berkas $APP_DIR/.env tidak ditemukan."
-	warn "Pastikan volume './.env:/var/www/html/.env:ro' ada di docker-compose.yml."
+	warn "Pastikan volume APP_ENV_FILE (mis. './.env:/var/www/html/.env:ro') ada di docker-compose.yml."
 fi
 
 # ---------------------------------------------------------------------------

@@ -5,35 +5,47 @@
 # dibutuhkan aplikasi (khanzabridge untuk grup `default`, sik_beta untuk grup
 # `khanza`) diasumsikan sudah ada di server MySQL eksternal.
 #
+# Satu instance (memakai .env):
 #   docker compose up -d --build
 #   docker compose logs -f app
 #   docker compose exec app php spark migrate:status
+#
+# Beberapa instance di host yang sama (mis. .env.online):
+#   docker compose --env-file .env.online up -d --build
+#
+# Setiap env file WAJIB mengisi COMPOSE_PROJECT_NAME, CONTAINER_NAME,
+# APP_ENV_FILE, dan APP_WRITABLE_DIR agar stack tidak saling bentrok.
 # ===========================================================================
+
+name: ${COMPOSE_PROJECT_NAME:-kanzabridge}
 
 services:
   app:
     build:
       context: .
       dockerfile: Dockerfile
-    image: kanzabridge-app:latest
-    container_name: kanzabridge-app
+    # Satu image dipakai semua instance; bedakan versi lewat IMAGE_TAG.
+    image: ${IMAGE_NAME:-kanzabridge-app}:${IMAGE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-kanzabridge-app}
     restart: unless-stopped
 
     ports:
       # ------------------------------------------------------------------
-      # Port 80 adalah port Apache di dalam container. Port host Windows
-      # default 8091; samakan app.baseURL di .env dengan port host ini.
-      # Untuk mengubahnya, set APP_PORT di .env lalu sesuaikan app.baseURL.
+      # Port 80 adalah port Apache di dalam container. APP_BIND_IP=127.0.0.1
+      # jika instance berada di balik reverse proxy; 0.0.0.0 untuk akses
+      # langsung dari host/LAN. Samakan app.baseURL dengan APP_PORT.
       # ------------------------------------------------------------------
-      - "${APP_PORT:-8091}:80"
+      - "${APP_BIND_IP:-0.0.0.0}:${APP_PORT:-8091}:80"
 
     volumes:
-      # .env hanya dibaca, bukan ditimpa image.
-      - ./.env:/var/www/html/.env:ro
+      # File konfigurasi aplikasi milik instance ini (read-only, tidak
+      # ditimpa image). Untuk instance lain, arahkan ke .env.online, dst.
+      - "${APP_ENV_FILE:-./.env}:/var/www/html/.env:ro"
 
-      # Log, session, cache, dan upload ikut tersimpan di host. Ownership
-      # diurus otomatis oleh entrypoint, jadi tidak perlu ubah manual di host.
-      - ./writable:/var/www/html/writable
+      # Log, session, cache, upload, dan debugbar ikut tersimpan di host.
+      # WAJIB berbeda per instance: folder bersama membuat cache/session
+      # antar instance tercampur. Ownership diurus oleh entrypoint.
+      - "${APP_WRITABLE_DIR:-./writable}:/var/www/html/writable"
 
     environment:
       # Container env SELALU menang atas isi file .env (CI4 membaca konfigurasi

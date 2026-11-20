@@ -42,6 +42,7 @@ $RECYCLE.BIN/
 # These should never be under version control,
 # as it poses a security risk.
 .env
+.env.*
 .vagrant
 Vagrantfile
 
@@ -62,6 +63,11 @@ writable/uploads/*
 
 writable/debugbar/*
 !writable/debugbar/index.html
+
+# Runtime tambahan untuk instance lain (APP_WRITABLE_DIR).
+writable/local/
+writable/online/
+writable/clients/
 
 php_errors.log
 
