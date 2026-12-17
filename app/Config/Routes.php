@@ -102,15 +102,19 @@ $routes->group('', ['filter' => ['auth', 'access']], function ($routes) {
         $routes->get('data', 'SysApplication::data');
         $routes->get('create', 'SysApplication::create');
         $routes->post('create', 'SysApplication::store');
-        $routes->get('edit/(:num)', 'SysApplication::edit/$1');
-        $routes->post('edit/(:num)', 'SysApplication::update/$1');
-        $routes->post('delete/(:num)', 'SysApplication::destroy/$1');
+        // ID application di URL selalu hashid, bukan angka mentah. Hash
+        // di-decode di controller; hash tidak valid dianggap application
+        // tidak ada. ID key tidak di-hash.
+        $routes->get('edit/(:segment)', 'SysApplication::edit/$1');
+        $routes->post('edit/(:segment)', 'SysApplication::update/$1');
+        $routes->post('delete/(:segment)', 'SysApplication::destroy/$1');
 
-        $routes->get('(:num)/keys', 'SysApplication::keys/$1');
-        $routes->post('(:num)/keys', 'SysApplication::storeKey/$1');
-        $routes->post('(:num)/keys/(:num)/scopes', 'SysApplication::updateScopes/$1/$2');
-        $routes->post('(:num)/keys/(:num)/toggle-status', 'SysApplication::toggleStatus/$1/$2');
-        $routes->post('(:num)/keys/(:num)/rotate', 'SysApplication::rotate/$1/$2');
+        $routes->get('(:segment)/keys', 'SysApplication::keys/$1');
+        $routes->post('(:segment)/keys', 'SysApplication::storeKey/$1');
+        $routes->post('(:segment)/keys/(:num)/scopes', 'SysApplication::updateScopes/$1/$2');
+        $routes->post('(:segment)/keys/(:num)/toggle-status', 'SysApplication::toggleStatus/$1/$2');
+        $routes->post('(:segment)/keys/(:num)/rotate', 'SysApplication::rotate/$1/$2');
+        $routes->post('(:segment)/keys/(:num)/delete', 'SysApplication::destroyKey/$1/$2');
     });
 
     /*

@@ -56,7 +56,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         // Tabel dan tombol pembuka modal ada.
         $this->assertStringContainsString('id="tbl-api-key"', $body);
@@ -104,7 +104,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         $bundle = strpos($body, 'bootstrap.bundle.min.js');
         $use    = strpos($body, 'new bootstrap.Modal');
@@ -139,7 +139,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
         $this->loginAs($owner);
 
         $this->assertScrollableModalBodyIsDirectChild(
-            $this->visit('application/' . $app . '/keys')
+            $this->visit($this->appPath($app, '/keys'))
         );
     }
 
@@ -221,12 +221,12 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys', [
+        $this->last = $this->postForm($this->appPath($app, '/keys'), [
             'label'  => 'Key Tanpa Scope',
             'scopes' => [],
         ]);
 
-        $this->last->assertRedirect('application/' . $app . '/keys');
+        $this->last->assertRedirect($this->appPath($app, '/keys'));
         $this->last->assertSessionHas('errorForm', 'create');
         $this->assertTrue($this->last->isRedirect());
 
@@ -251,7 +251,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys', [
+        $this->last = $this->postForm($this->appPath($app, '/keys'), [
             'label'  => '   ',
             'scopes' => ['meta.read'],
         ]);
@@ -294,12 +294,12 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys', [
+        $this->last = $this->postForm($this->appPath($app, '/keys'), [
             'label'  => 'Key Baru',
             'scopes' => ['meta.read', 'users.read'],
         ]);
 
-        $this->last->assertRedirect('application/' . $app . '/keys');
+        $this->last->assertRedirect($this->appPath($app, '/keys'));
 
         // Key plaintext hanya keluar lewat flashdata, sekali saja.
         $this->last->assertSessionHas('new_api_key');
@@ -308,7 +308,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
         // Tidak ada penanda reopen: halaman sukses tidak membuka modal.
         $this->assertArrayNotHasKey('errorForm', session()->getFlashdata() ?: []);
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         // Modal tidak reopened pada sukses.
         $this->assertStringNotContainsString('data-auto-open="1"', $body);
@@ -357,11 +357,11 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys/' . $keyId . '/scopes', [
+        $this->last = $this->postForm($this->appPath($app, '/keys/' . $keyId . '/scopes'), [
             'scopes' => [],
         ]);
 
-        $this->last->assertRedirect('application/' . $app . '/keys');
+        $this->last->assertRedirect($this->appPath($app, '/keys'));
         $this->last->assertSessionHas('errorForm', 'scopes');
         $this->last->assertSessionHas('errorKeyId', $keyId);
 
@@ -406,9 +406,9 @@ final class ApiKeyModalTest extends CIUnitTestCase
 
         $this->loginAs($owner);
 
-        $this->postForm('application/' . $app . '/keys/' . $keyId . '/scopes', [
+        $this->postForm($this->appPath($app, '/keys/' . $keyId . '/scopes'), [
             'scopes' => ['jabatan.read', 'dokter.read'],
-        ])->assertRedirect('application/' . $app . '/keys');
+        ])->assertRedirect($this->appPath($app, '/keys'));
 
         $this->assertSame(
             ['dokter.read', 'jabatan.read'],
@@ -416,7 +416,7 @@ final class ApiKeyModalTest extends CIUnitTestCase
         );
 
         // Halaman tidak reopen modal mana pun.
-        $this->assertStringNotContainsString('data-auto-open="1"', $this->visit('application/' . $app . '/keys'));
+        $this->assertStringNotContainsString('data-auto-open="1"', $this->visit($this->appPath($app, '/keys')));
     }
 
     /* ---------------------------------------------------------------- *
@@ -478,6 +478,15 @@ final class ApiKeyModalTest extends CIUnitTestCase
         $this->last = $this->get($route);
 
         return (string) $this->last->getBody();
+    }
+
+    /**
+     * URL fitur application dengan ID ter-hash, sama seperti yang
+     * dibentuk controller. ID mentah tidak lagi dikenali route.
+     */
+    private function appPath(int $id, string $tail = ''): string
+    {
+        return 'application/' . hashid_encode($id) . $tail;
     }
 
     /**

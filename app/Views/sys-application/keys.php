@@ -3,6 +3,7 @@
 
 <?php
 $appId   = (int) $application['id'];
+$appHash = hashid_encode($appId);
 $newKey  = session()->getFlashdata('new_api_key');
 $newKeyLabel = session()->getFlashdata('new_api_key_label');
 
@@ -43,7 +44,7 @@ if ($autoOpenScopes) {
             <button type="button" class="btn btn-primary btn-sm" id="btnCreateKey">
                 <i class="fas fa-fw fa-plus me-1"></i> Buat Key
             </button>
-            <a href="<?= base_url('application/edit/' . $appId) ?>" class="btn btn-outline-primary btn-sm">
+            <a href="<?= base_url('application/edit/' . $appHash) ?>" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-fw fa-pen me-1"></i> Ubah Application
             </a>
             <a href="<?= base_url('application') ?>" class="btn btn-outline-secondary btn-sm">Kembali</a>
@@ -139,7 +140,7 @@ if ($autoOpenScopes) {
                             <td class="small text-muted"><?= esc($key['last_used_at'] ?? '-') ?></td>
                             <td class="text-end text-nowrap">
                                 <button type="button" class="btn btn-sm btn-outline-primary js-scopes"
-                                    data-action="<?= base_url('application/' . $appId . '/keys/' . $keyId . '/scopes') ?>"
+                                    data-action="<?= base_url('application/' . $appHash . '/keys/' . $keyId . '/scopes') ?>"
                                     data-key-id="<?= $keyId ?>"
                                     data-key-label="<?= esc($key['label']) ?>"
                                     data-key-mask="<?= esc(api_key_mask((string) $key['key_prefix'])) ?>"
@@ -149,7 +150,7 @@ if ($autoOpenScopes) {
                                     <i class="fas fa-fw fa-list-check me-1"></i> Hak Akses
                                 </button>
 
-                                <form action="<?= base_url('application/' . $appId . '/keys/' . $keyId . '/toggle-status') ?>"
+                                <form action="<?= base_url('application/' . $appHash . '/keys/' . $keyId . '/toggle-status') ?>"
                                     method="POST" class="d-inline">
                                     <?= csrf_field() ?>
                                     <button type="submit" class="btn btn-sm btn-outline-secondary"
@@ -159,13 +160,23 @@ if ($autoOpenScopes) {
                                     </button>
                                 </form>
 
-                                <form action="<?= base_url('application/' . $appId . '/keys/' . $keyId . '/rotate') ?>"
+                                <form action="<?= base_url('application/' . $appHash . '/keys/' . $keyId . '/rotate') ?>"
                                     method="POST" class="d-inline">
                                     <?= csrf_field() ?>
                                     <button type="submit" class="btn btn-sm btn-outline-warning"
                                         onclick="return confirm('Ganti API key ini? Key lama langsung tidak berlaku dan key baru hanya ditampilkan sekali.')"
                                         title="Ganti key (rotasi)">
                                         <i class="fas fa-fw fa-rotate"></i>
+                                    </button>
+                                </form>
+
+                                <form action="<?= base_url('application/' . $appHash . '/keys/' . $keyId . '/delete') ?>"
+                                    method="POST" class="d-inline">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        onclick="return confirm('Hapus API key ini permanen? Integrasi yang memakainya akan langsung gagal.')"
+                                        title="Hapus key">
+                                        <i class="fas fa-fw fa-trash"></i>
                                     </button>
                                 </form>
                             </td>

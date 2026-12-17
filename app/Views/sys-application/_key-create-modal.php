@@ -30,7 +30,7 @@ $oldScopes  = (array) old('scopes', []);
 <div class="modal fade" id="modalCreateKey" tabindex="-1" aria-labelledby="modalCreateKeyLabel"
     aria-hidden="true" data-auto-open="<?= $autoOpen ? '1' : '0' ?>">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-        <form action="<?= base_url('application/' . $appId . '/keys') ?>" method="POST" class="modal-content">
+        <form action="<?= base_url('application/' . hashid_encode($appId) . '/keys') ?>" method="POST" class="modal-content">
             <?= csrf_field() ?>
 
             <div class="modal-header">

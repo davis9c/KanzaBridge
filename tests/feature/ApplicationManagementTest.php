@@ -132,15 +132,15 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $stranger);
 
-        $this->get('application/' . $id . '/keys')->assertRedirect('application');
-        $this->get('application/edit/' . $id)->assertRedirect('application');
+        $this->get($this->appPath($id, '/keys'))->assertRedirect('application');
+        $this->get('application/edit/' . hashid_encode($id))->assertRedirect('application');
 
-        $this->postForm('application/' . $id . '/keys', [
+        $this->postForm($this->appPath($id, '/keys'), [
             'label'  => 'Sisip',
             'scopes' => ['meta.read'],
         ])->assertRedirect('application');
 
-        $this->postForm('application/delete/' . $id)->assertRedirect('application');
+        $this->postForm('application/delete/' . hashid_encode($id))->assertRedirect('application');
 
         // Tidak boleh ada perubahan apa pun.
         $this->assertSame(0, (new ApiKeyModel())->countAllResults());
@@ -156,8 +156,8 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['SUPER_ADMIN'], true, $superId);
 
-        $this->get('application/' . $id . '/keys')->assertOK();
-        $this->get('application/edit/' . $id)->assertOK();
+        $this->get($this->appPath($id, '/keys'))->assertOK();
+        $this->get('application/edit/' . hashid_encode($id))->assertOK();
     }
 
     public function testApplicationTanpaOwnerHanyaUntukSuperAdmin(): void
@@ -172,10 +172,25 @@ final class ApplicationManagementTest extends CIUnitTestCase
         ]);
 
         $this->loginAs(['ADMIN'], false, $adminId);
-        $this->get('application/' . $id . '/keys')->assertRedirect('application');
+        $this->get($this->appPath($id, '/keys'))->assertRedirect('application');
 
         $this->loginAs(['SUPER_ADMIN'], true, $adminId);
-        $this->get('application/' . $id . '/keys')->assertOK();
+        $this->get($this->appPath($id, '/keys'))->assertOK();
+    }
+
+    public function testUrlApplicationMemakaiHashidBukanIdMentah(): void
+    {
+        $app = $this->loginAsOwnerOfNewApplication('ADMIN');
+        $id  = (int) $app['id'];
+
+        $url = $this->appPath($id, '/keys');
+
+        $this->assertNotSame('application/' . $id . '/keys', $url, 'URL tidak boleh memuat ID mentah.');
+        $this->assertSame($id, hashid_decode(hashid_encode($id)), 'Hashid harus bisa dikembalikan ke ID.');
+        $this->get($url)->assertOK();
+
+        // Hashid valid tapi application-nya tidak ada: ditolak seperti biasa.
+        $this->get($this->appPath(999999, '/keys'))->assertRedirect('application');
     }
 
     /* ---------------------------------------------------------------- *
@@ -187,14 +202,14 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $app = $this->loginAsOwnerOfNewApplication('ADMIN');
         $id  = (int) $app['id'];
 
-        $this->last = $this->postForm('application/' . $id . '/keys', [
+        $this->last = $this->postForm($this->appPath($id, '/keys'), [
             'label'                 => 'Produksi',
             'expires_at'            => '',
             'rate_limit_per_minute' => '60',
             'scopes'                => ['meta.read', 'jabatan.read'],
         ]);
 
-        $this->last->assertRedirect('application/' . $id . '/keys');
+        $this->last->assertRedirect($this->appPath($id, '/keys'));
 
         $keys = (new ApiKeyModel())->listForApplication($id);
 
@@ -210,10 +225,10 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $app = $this->loginAsOwnerOfNewApplication('ADMIN');
         $id  = (int) $app['id'];
 
-        $this->postForm('application/' . $id . '/keys', [
+        $this->postForm($this->appPath($id, '/keys'), [
             'label'  => 'Produksi',
             'scopes' => ['meta.read'],
-        ])->assertRedirect('application/' . $id . '/keys');
+        ])->assertRedirect($this->appPath($id, '/keys'));
 
         $row = (new ApiKeyModel())->builder()
             ->where('application_id', $id)
@@ -231,12 +246,12 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $app = $this->loginAsOwnerOfNewApplication('ADMIN');
         $id  = (int) $app['id'];
 
-        $this->last = $this->postForm('application/' . $id . '/keys', [
+        $this->last = $this->postForm($this->appPath($id, '/keys'), [
             'label'  => 'Tanpa Scope',
             'scopes' => ['scope-palsu', '  ', 'apikey.lolos'],
         ]);
 
-        $this->last->assertRedirect('application/' . $id . '/keys');
+        $this->last->assertRedirect($this->appPath($id, '/keys'));
         $this->last->assertSessionHas('errors');
         $this->assertSame(0, (new ApiKeyModel())->countAllResults());
     }
@@ -246,10 +261,10 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $app = $this->loginAsOwnerOfNewApplication('ADMIN');
         $id  = (int) $app['id'];
 
-        $this->postForm('application/' . $id . '/keys', [
+        $this->postForm($this->appPath($id, '/keys'), [
             'label'  => 'Bersih',
             'scopes' => ['meta.read', 'hantu.scope', '  ', 'jabatan.read'],
-        ])->assertRedirect('application/' . $id . '/keys');
+        ])->assertRedirect($this->appPath($id, '/keys'));
 
         $keys   = (new ApiKeyModel())->listForApplication($id);
         $scopes = (new ApiKeyScopeModel())->forKey((int) $keys[0]['id']);
@@ -272,8 +287,8 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->postForm('application/' . $app . '/keys/' . $key . '/toggle-status')
-            ->assertRedirect('application/' . $app . '/keys');
+        $this->postForm($this->appPath($app, '/keys/' . $key . '/toggle-status'))
+            ->assertRedirect($this->appPath($app, '/keys'));
 
         $this->assertSame(ApiKeyModel::STATUS_REVOKED, (string) (new ApiKeyModel())->find($key)['status']);
         $this->assertSame(
@@ -295,9 +310,9 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys/' . $old . '/rotate');
+        $this->last = $this->postForm($this->appPath($app, '/keys/' . $old . '/rotate'));
 
-        $this->last->assertRedirect('application/' . $app . '/keys');
+        $this->last->assertRedirect($this->appPath($app, '/keys'));
 
         // Key lama langsung mati dan tidak boleh dipakai lagi.
         $this->assertSame(ApiKeyModel::STATUS_REVOKED, (string) $keys->find($old)['status']);
@@ -326,7 +341,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys/' . $old . '/rotate');
+        $this->last = $this->postForm($this->appPath($app, '/keys/' . $old . '/rotate'));
 
         $this->last->assertSessionHas('new_api_key');
 
@@ -344,11 +359,70 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->postForm('application/' . $app . '/keys/' . $old . '/rotate');
+        $this->postForm($this->appPath($app, '/keys/' . $old . '/rotate'));
 
         $this->withHeaders(['X-API-Key' => $made['plain']]);
 
         $this->get('api/v2/jabatan')->assertStatus(401);
+    }
+
+    /* ---------------------------------------------------------------- *
+     *  HAPUS KEY
+     * ---------------------------------------------------------------- */
+
+    public function testAdminMenghapusKeyMiliknyaSendiri(): void
+    {
+        $made  = $this->makeApiKey(['meta.read', 'jabatan.read']);
+        $owner = (int) $made['application']['created_by'];
+        $app   = (int) $made['application']['id'];
+        $key   = (int) $made['key']['id'];
+
+        $this->loginAs(['ADMIN'], false, $owner);
+
+        $body = $this->visit($this->appPath($app, '/keys'));
+        $this->assertStringContainsString(
+            $this->appPath($app, '/keys/' . $key . '/delete'),
+            $body,
+            'Tombol hapus key harus ada di halaman.'
+        );
+
+        $this->postForm($this->appPath($app, '/keys/' . $key . '/delete'))
+            ->assertRedirect($this->appPath($app, '/keys'));
+
+        $this->assertNull((new ApiKeyModel())->find($key), 'Key harus benar-benar terhapus.');
+        $this->assertSame(0, (new ApiKeyScopeModel())->countAllResults(), 'Scope key ikut terhapus.');
+    }
+
+    public function testKeyMilikOrangLainTidakBisaDihapus(): void
+    {
+        $made     = $this->makeApiKey(['meta.read']);
+        $key      = (int) $made['key']['id'];
+        $stranger = $this->makeOwner();
+
+        $this->loginAs(['ADMIN'], false, $stranger);
+
+        $this->postForm($this->appPath((int) $made['application']['id'], '/keys/' . $key . '/delete'))
+            ->assertRedirect('application');
+
+        $this->assertNotNull((new ApiKeyModel())->find($key), 'Key milik orang lain tidak boleh terhapus.');
+    }
+
+    public function testKeyApplicationLainTidakBisaDihapusLewatUrlApplicationSendiri(): void
+    {
+        $pemilik = $this->makeOwner();
+        $lain    = $this->makeApplication($pemilik)['application'];
+        $made    = $this->makeApiKey(['meta.read'], [], 'Key Uji', $pemilik);
+        $key     = (int) $made['key']['id'];
+
+        $this->loginAs(['ADMIN'], false, $pemilik);
+
+        $this->postForm($this->appPath((int) $lain['id'], '/keys/' . $key . '/delete'))
+            ->assertRedirect($this->appPath((int) $lain['id'], '/keys'));
+
+        $this->assertNotNull(
+            (new ApiKeyModel())->find($key),
+            'Key harus tetap ada karena bukan milik application di URL.'
+        );
     }
 
     /* ---------------------------------------------------------------- *
@@ -363,7 +437,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, (int) $made['application']['created_by']);
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         // Satu modal hak akses dipakai bersama. Tombol per baris mengisi
         // modal itu lewat data-*, bukan dengan menyasar modalnya sendiri.
@@ -375,7 +449,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $this->assertStringContainsString('class="btn btn-sm btn-outline-primary js-scopes"', $body);
         $this->assertSame(
             1,
-            substr_count($body, 'application/' . $app . '/keys/' . $key . '/scopes'),
+            substr_count($body, $this->appPath($app, '/keys/' . $key . '/scopes')),
             'URL scopes harus ada di tombol baris tersebut.'
         );
 
@@ -409,12 +483,12 @@ final class ApplicationManagementTest extends CIUnitTestCase
         $this->loginAs(['ADMIN'], false, $owner);
 
         // Key kedua dibuat lewat UI supaya milik application yang sama.
-        $this->postForm('application/' . $app . '/keys', [
+        $this->postForm($this->appPath($app, '/keys'), [
             'label'  => 'Key Kedua',
             'scopes' => ['meta.read'],
-        ])->assertRedirect('application/' . $app . '/keys');
+        ])->assertRedirect($this->appPath($app, '/keys'));
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         $this->assertSame(
             1,
@@ -436,7 +510,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, (int) $made['application']['created_by']);
 
-        $body = $this->visit('application/' . $app . '/keys');
+        $body = $this->visit($this->appPath($app, '/keys'));
 
         // Setiap endpoint katalog harus punya butir checklist-nya.
         foreach (config('ApiScope')->endpoints as $meta) {
@@ -453,9 +527,9 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->postForm('application/' . $app . '/keys/' . $key . '/scopes', [
+        $this->postForm($this->appPath($app, '/keys/' . $key . '/scopes'), [
             'scopes' => ['petugas.read'],
-        ])->assertRedirect('application/' . $app . '/keys');
+        ])->assertRedirect($this->appPath($app, '/keys'));
 
         $this->assertSame(['petugas.read'], (new ApiKeyScopeModel())->forKey($key));
     }
@@ -468,7 +542,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $stranger);
 
-        $this->postForm('application/' . $made['application']['id'] . '/keys/' . $keyId . '/scopes', [
+        $this->postForm($this->appPath((int) $made['application']['id'], '/keys/' . $keyId . '/scopes'), [
             'scopes' => ['users.read'],
         ])->assertRedirect('application');
 
@@ -484,9 +558,9 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->last = $this->postForm('application/' . $app . '/keys/' . $key . '/scopes', ['scopes' => []]);
+        $this->last = $this->postForm($this->appPath($app, '/keys/' . $key . '/scopes'), ['scopes' => []]);
 
-        $this->last->assertRedirect('application/' . $app . '/keys');
+        $this->last->assertRedirect($this->appPath($app, '/keys'));
         $this->last->assertSessionHas('error');
 
         $this->assertSame(['meta.read'], (new ApiKeyScopeModel())->forKey($key));
@@ -547,7 +621,7 @@ final class ApplicationManagementTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $owner);
 
-        $this->postForm('application/delete/' . $app)->assertRedirect('application');
+        $this->postForm('application/delete/' . hashid_encode($app))->assertRedirect('application');
 
         $this->assertNull((new ApiApplicationModel())->find($app));
         $this->assertSame(0, (new ApiKeyModel())->countAllResults());
@@ -557,6 +631,15 @@ final class ApplicationManagementTest extends CIUnitTestCase
     /* ---------------------------------------------------------------- *
      *  BANTUAN
      * ---------------------------------------------------------------- */
+
+    /**
+     * URL fitur application dengan ID ter-hash, sama seperti yang
+     * dibentuk controller. ID mentah tidak lagi dikenali route.
+     */
+    private function appPath(int $id, string $tail = ''): string
+    {
+        return 'application/' . hashid_encode($id) . $tail;
+    }
 
     /**
      * Buat application milik user baru, lalu login sebagai pemiliknya.

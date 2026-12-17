@@ -135,6 +135,7 @@ class SysApplication extends BaseController
 
         foreach ($rows as $row) {
             $id     = (int) $row['id'];
+            $hash   = hashid_encode($id);
             $count  = $counts[$id] ?? ['total' => 0, 'active' => 0];
 
             $data[] = [
@@ -150,9 +151,9 @@ class SysApplication extends BaseController
 
                 // URL dibentuk di server supaya base_url() tidak perlu
                 // ditebak ulang di JavaScript.
-                'keysUrl'   => base_url('application/' . $id . '/keys'),
-                'editUrl'   => base_url('application/edit/' . $id),
-                'deleteUrl' => base_url('application/delete/' . $id),
+                'keysUrl'   => base_url('application/' . $hash . '/keys'),
+                'editUrl'   => base_url('application/edit/' . $hash),
+                'deleteUrl' => base_url('application/delete/' . $hash),
             ];
         }
 
@@ -221,17 +222,17 @@ class SysApplication extends BaseController
         if ($this->request->isAJAX()) {
             return $this->jsonOk($message, [
                 'id'   => $id,
-                'keys' => base_url('application/' . $id . '/keys'),
+                'keys' => $this->keysUrl($id),
             ]);
         }
 
-        return redirect()->to(base_url('application/' . $id . '/keys'))
+        return redirect()->to($this->keysUrl($id))
             ->with('success', $message);
     }
 
-    public function edit(int $id)
+    public function edit(string $hash)
     {
-        $application = $this->findManageable($id);
+        $application = $this->findManageable($this->applicationId($hash));
 
         if ($application === null) {
             return redirect()->to(base_url('application'))->with('error', 'Application tidak ditemukan.');
@@ -244,8 +245,9 @@ class SysApplication extends BaseController
         ]);
     }
 
-    public function update(int $id)
+    public function update(string $hash)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -272,11 +274,11 @@ class SysApplication extends BaseController
         if ($this->request->isAJAX()) {
             return $this->jsonOk($message, [
                 'id'   => $id,
-                'keys' => base_url('application/' . $id . '/keys'),
+                'keys' => $this->keysUrl($id),
             ]);
         }
 
-        return redirect()->to(base_url('application/' . $id . '/keys'))
+        return redirect()->to($this->keysUrl($id))
             ->with('success', $message);
     }
 
@@ -373,8 +375,9 @@ class SysApplication extends BaseController
     /**
      * Hapus application. Foreign key CASCADE ikut menghapus key dan scope-nya.
      */
-    public function destroy(int $id)
+    public function destroy(string $hash)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -403,8 +406,9 @@ class SysApplication extends BaseController
      * Halaman utama fitur ini: daftar key milik sebuah application,
      * lengkap dengan checklist endpoint per key.
      */
-    public function keys(int $id)
+    public function keys(string $hash)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -423,8 +427,9 @@ class SysApplication extends BaseController
     /**
      * Buat key baru. Key penuh hanya dikembalikan di sini, sekali.
      */
-    public function storeKey(int $id)
+    public function storeKey(string $hash)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -452,7 +457,7 @@ class SysApplication extends BaseController
             // Form buat key berada di dalam modal, jadi halaman perlu tahu
             // modal mana yang harus dibuka ulang lengkap dengan isian lama.
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('errors', $errors)
                 ->with('errorForm', 'create')
                 ->withInput();
@@ -474,7 +479,7 @@ class SysApplication extends BaseController
         // Flashdata dibaca sekali oleh halaman keys, lalu hilang. Ini
         // satu-satunya jalan key plaintext keluar dari server.
         return redirect()
-            ->to(base_url('application/' . $id . '/keys'))
+            ->to($this->keysUrl($id))
             ->with('success', 'API key "' . $label . '" dibuat.')
             ->with('new_api_key', $generated['plain'])
             ->with('new_api_key_label', $label);
@@ -483,8 +488,9 @@ class SysApplication extends BaseController
     /**
      * Simpan ulang checklist endpoint sebuah key.
      */
-    public function updateScopes(int $id, int $keyId)
+    public function updateScopes(string $hash, int $keyId)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -495,7 +501,7 @@ class SysApplication extends BaseController
 
         if ($key === null || (int) $key['application_id'] !== (int) $id) {
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('error', 'API key tidak ditemukan pada application ini.');
         }
 
@@ -505,7 +511,7 @@ class SysApplication extends BaseController
             // withInput() dipakai supaya centang yang dikirim kembali ke
             // modal hak akses, bukan hilang begitu saja.
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('error', 'Key harus punya minimal satu endpoint yang boleh diakses.')
                 ->with('errorForm', 'scopes')
                 ->with('errorKeyId', (int) $key['id'])
@@ -515,7 +521,7 @@ class SysApplication extends BaseController
         $this->keyScopes->sync((int) $key['id'], $scopes);
 
         return redirect()
-            ->to(base_url('application/' . $id . '/keys'))
+            ->to($this->keysUrl($id))
             ->with('success', 'Hak akses endpoint untuk key "' . $key['label'] . '" diperbarui.');
     }
 
@@ -526,8 +532,9 @@ class SysApplication extends BaseController
      * menyalakan kembali tidak diam-diam memberi akses yang lebih lebar
      * daripada yang disetujui terakhir kali.
      */
-    public function toggleStatus(int $id, int $keyId)
+    public function toggleStatus(string $hash, int $keyId)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -538,7 +545,7 @@ class SysApplication extends BaseController
 
         if ($key === null || (int) $key['application_id'] !== (int) $id) {
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('error', 'API key tidak ditemukan pada application ini.');
         }
 
@@ -549,14 +556,14 @@ class SysApplication extends BaseController
             $this->keyScopes->detachAll((int) $key['id']);
 
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('success', 'API key "' . $key['label'] . '" dicabut. Endpoint yang boleh diakses ikut dilepas; centang ulang sebelum menyalakannya.');
         }
 
         $this->keys->setStatus((int) $key['id'], ApiKeyModel::STATUS_ACTIVE);
 
         return redirect()
-            ->to(base_url('application/' . $id . '/keys'))
+            ->to($this->keysUrl($id))
             ->with('success', 'API key "' . $key['label'] . '" aktif kembali. Jangan lupa centang endpoint yang boleh diakses.');
     }
 
@@ -566,8 +573,9 @@ class SysApplication extends BaseController
      * Ini jalur yang harus dipakai kalau key pernah bocor: key lama
      * langsung tidak berlaku, pemanggil cukup mengganti credential-nya.
      */
-    public function rotate(int $id, int $keyId)
+    public function rotate(string $hash, int $keyId)
     {
+        $id          = $this->applicationId($hash);
         $application = $this->findManageable($id);
 
         if ($application === null) {
@@ -578,7 +586,7 @@ class SysApplication extends BaseController
 
         if ($key === null || (int) $key['application_id'] !== (int) $id) {
             return redirect()
-                ->to(base_url('application/' . $id . '/keys'))
+                ->to($this->keysUrl($id))
                 ->with('error', 'API key tidak ditemukan pada application ini.');
         }
 
@@ -602,15 +610,64 @@ class SysApplication extends BaseController
         $this->keyScopes->sync($newKeyId, $scopes);
 
         return redirect()
-            ->to(base_url('application/' . $id . '/keys'))
+            ->to($this->keysUrl($id))
             ->with('success', 'API key "' . $label . '" diganti. Key lama langsung tidak berlaku.')
             ->with('new_api_key', $generated['plain'])
             ->with('new_api_key_label', $label);
     }
 
+    /**
+     * Hapus satu key permanen beserta scope-nya.
+     */
+    public function destroyKey(string $hash, int $keyId)
+    {
+        $id          = $this->applicationId($hash);
+        $application = $this->findManageable($id);
+
+        if ($application === null) {
+            return redirect()->to(base_url('application'))->with('error', 'Application tidak ditemukan.');
+        }
+
+        $key = $this->keys->find((int) $keyId);
+
+        if ($key === null || (int) $key['application_id'] !== (int) $id) {
+            return redirect()
+                ->to($this->keysUrl($id))
+                ->with('error', 'API key tidak ditemukan pada application ini.');
+        }
+
+        // FK api_key_scopes sudah CASCADE, tapi dilepas eksplisit supaya
+        // sama dengan jalur cabut/rotasi dan tidak bergantung pada FK.
+        $this->keyScopes->detachAll((int) $key['id']);
+        $this->keys->deleteKey((int) $key['id']);
+
+        return redirect()
+            ->to($this->keysUrl($id))
+            ->with('success', 'API key "' . $key['label'] . '" dihapus permanen.');
+    }
+
     /* ------------------------------------------------------------------ *
      *  INTERNAL
      * ------------------------------------------------------------------ */
+
+    /**
+     * ID application dari segmen URL (hashid).
+     *
+     * Hash tidak valid = 0, sehingga findManageable() menolaknya persis
+     * seperti application yang tidak ada.
+     */
+    private function applicationId(string $hash): int
+    {
+        return (int) (hashid_decode($hash) ?? 0);
+    }
+
+    /**
+     * URL halaman key sebuah application. Selalu hashid, tidak pernah ID mentah.
+     */
+    private function keysUrl(int $id): string
+    {
+        return base_url('application/' . hashid_encode($id) . '/keys');
+    }
 
     /**
      * Ambil application yang BOLEH dikelola user sekarang.

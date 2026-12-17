@@ -4,7 +4,7 @@
 <?php
 $isEdit      = ! empty($application);
 $action      = $isEdit
-    ? base_url('application/edit/' . $application['id'])
+    ? base_url('application/edit/' . hashid_encode((int) $application['id']))
     : base_url('application/create');
 $oldErrors   = session()->getFlashdata('errors') ?: $errors;
 ?>

@@ -95,9 +95,14 @@ final class ApplicationTableDataTest extends CIUnitTestCase
         $this->assertSame($appId, $row['id']);
         $this->assertSame(1, $row['keyTotal']);
         $this->assertSame(1, $row['keyActive']);
-        $this->assertSame(base_url('application/' . $appId . '/keys'), $row['keysUrl']);
-        $this->assertSame(base_url('application/edit/' . $appId), $row['editUrl']);
-        $this->assertSame(base_url('application/delete/' . $appId), $row['deleteUrl']);
+        $this->assertSame(base_url('application/' . hashid_encode($appId) . '/keys'), $row['keysUrl']);
+        $this->assertSame(base_url('application/edit/' . hashid_encode($appId)), $row['editUrl']);
+        $this->assertSame(base_url('application/delete/' . hashid_encode($appId)), $row['deleteUrl']);
+        $this->assertStringNotContainsString(
+            'application/' . $appId . '/keys',
+            (string) $row['keysUrl'],
+            'URL tidak boleh memuat ID mentah.'
+        );
     }
 
     /* ---------------------------------------------------------------- *
@@ -351,7 +356,7 @@ final class ApplicationTableDataTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $adminId);
 
-        $response = $this->postAjax('application/edit/' . $id, [
+        $response = $this->postAjax('application/edit/' . hashid_encode($id), [
             'name'        => 'Nama Baru',
             'code'        => $made['application']['code'],
             'description' => 'Diubah dari modal',
@@ -377,7 +382,7 @@ final class ApplicationTableDataTest extends CIUnitTestCase
 
         $this->loginAs(['ADMIN'], false, $penyerang);
 
-        $response = $this->postAjax('application/edit/' . $id, ['name' => 'Dibajak']);
+        $response = $this->postAjax('application/edit/' . hashid_encode($id), ['name' => 'Dibajak']);
         $payload  = $this->json($response);
 
         $this->assertFalse($payload['ok']);
