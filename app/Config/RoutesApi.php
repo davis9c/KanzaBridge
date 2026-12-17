@@ -94,11 +94,11 @@ $routes->group('api/v2', function ($routes) {
 |----------------------------------------------------------------------
 | API V2 (KB-ADMIN / JWT)
 |----------------------------------------------------------------------
-| Route dari branch fitur/selengkapan-testing. Endpoint yang sudah ada
-| di V2 API-key di atas (auth/login, GET users) tetap memakai versi
-| main agar proteksi API-key tidak tertimpa.
+| Route dari branch fitur/selengkapan-testing. `GET users` sengaja tetap
+| hanya di V2 API-key di atas agar proteksi API-key tidak tertimpa.
 */
 $routes->group('kb-api/v2', function ($routes) {
+    $routes->post('auth/login', 'ApiV2\Auth::login');
     $routes->get('auth/me', 'ApiV2\Auth::me');
     $routes->post('auth/logout', 'ApiV2\Auth::logout');
 

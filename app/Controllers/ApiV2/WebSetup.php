@@ -8,6 +8,10 @@ class WebSetup extends BaseController
 {
     public function index()
     {
+        if ((new \App\Models\ApiV2\UserModel())->hasSuperAdmin()) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
         return view('api_v2/setup');
     }
 
@@ -17,8 +21,12 @@ class WebSetup extends BaseController
         $model->ensureDefaultRoles();
 
         $userModel = new \App\Models\ApiV2\UserModel();
+
+        // Setup hanya untuk instalasi pertama, bukan pintu belakang setelah
+        // SuperAdmin ada. Dicek di sini juga supaya tidak bergantung pada
+        // redirect di halaman index.
         if ($userModel->hasSuperAdmin()) {
-            return redirect()->to('/kb-admin/setup')->with('error', 'Super admin sudah dibuat.');
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
         $data = [
@@ -32,6 +40,6 @@ class WebSetup extends BaseController
 
         $userModel->createUser($data);
 
-        return redirect()->to('/kb-admin/setup')->with('success', 'Super admin berhasil dibuat.');
+        return redirect()->to('/login')->with('success', 'Super admin berhasil dibuat. Silakan login.');
     }
 }

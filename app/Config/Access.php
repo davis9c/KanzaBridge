@@ -85,6 +85,11 @@ class Access extends BaseConfig
             'roles' => ['SUPER_ADMIN', 'ADMIN'],
             'label' => 'Manajemen User',
         ],
+        // Akun & token yang bisa memanggil /kb-api/v2. Hanya SuperAdmin.
+        'kb-admin' => [
+            'roles' => ['SUPER_ADMIN'],
+            'label' => 'KB Admin',
+        ],
     ];
 
     /**

@@ -124,6 +124,28 @@ $routes->group('', ['filter' => ['auth', 'access']], function ($routes) {
     */
     $routes->get('no-access', 'SysNoAccess::index');
 
+    /*
+    |----------------------------------------------------------------------
+    | KB Admin (user & token JWT /kb-api/v2)
+    |----------------------------------------------------------------------
+    |
+    | Halaman ini mengelola akun dan token yang bisa memanggil /kb-api/v2,
+    | jadi wajib login dan hanya untuk SuperAdmin (lihat Config\Access).
+    | `kb-admin/setup` sengaja di luar grup ini: hanya untuk instalasi
+    | pertama dan menonaktifkan diri setelah SuperAdmin ada.
+    |
+    */
+    $routes->get('kb-admin/dashboard', 'ApiV2\Dashboard::index');
+    $routes->get('kb-admin/users', 'ApiV2\WebUser::index');
+    $routes->get('kb-admin/users/new', 'ApiV2\WebUser::create');
+    $routes->post('kb-admin/users/save', 'ApiV2\WebUser::save');
+    $routes->get('kb-admin/users/edit/(:num)', 'ApiV2\WebUser::edit/$1');
+    $routes->post('kb-admin/users/update/(:num)', 'ApiV2\WebUser::update/$1');
+    $routes->get('kb-admin/users/delete/(:num)', 'ApiV2\WebUser::delete/$1');
+    $routes->get('kb-admin/tokens', 'ApiV2\WebToken::index');
+    $routes->post('kb-admin/tokens/create', 'ApiV2\WebToken::create');
+    $routes->get('kb-admin/tokens/revoke/(:num)', 'ApiV2\WebToken::revoke/$1');
+
 });
 
 /*
@@ -133,16 +155,6 @@ $routes->group('', ['filter' => ['auth', 'access']], function ($routes) {
 */
 $routes->get('kb-admin/setup', 'ApiV2\WebSetup::index');
 $routes->post('kb-admin/setup', 'ApiV2\WebSetup::save');
-$routes->get('kb-admin/dashboard', 'ApiV2\Dashboard::index');
-$routes->get('kb-admin/users', 'ApiV2\WebUser::index');
-$routes->get('kb-admin/users/new', 'ApiV2\WebUser::create');
-$routes->post('kb-admin/users/save', 'ApiV2\WebUser::save');
-$routes->get('kb-admin/users/edit/(:num)', 'ApiV2\WebUser::edit/$1');
-$routes->post('kb-admin/users/update/(:num)', 'ApiV2\WebUser::update/$1');
-$routes->get('kb-admin/users/delete/(:num)', 'ApiV2\WebUser::delete/$1');
-$routes->get('kb-admin/tokens', 'ApiV2\WebToken::index');
-$routes->post('kb-admin/tokens/create', 'ApiV2\WebToken::create');
-$routes->get('kb-admin/tokens/revoke/(:num)', 'ApiV2\WebToken::revoke/$1');
 
 if (file_exists(APPPATH . 'Config/RoutesApi.php')) {
     require APPPATH . 'Config/RoutesApi.php';

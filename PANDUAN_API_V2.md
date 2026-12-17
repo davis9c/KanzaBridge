@@ -76,6 +76,11 @@ Program ini dibuat untuk mendukung pengelolaan API secara terstruktur dengan alu
 3. Simpan
 4. Setelah berhasil, akun super admin dibuat
 
+Catatan: halaman setup hanya bisa dibuka selama belum ada super admin. Setelah
+super admin pertama dibuat, halaman ini membalas 404. Halaman admin lain
+(`/kb-admin/dashboard`, `/kb-admin/users`, `/kb-admin/tokens`) wajib login
+aplikasi dengan role SuperAdmin.
+
 ### B. Dashboard Admin
 1. Buka halaman:
    - /kb-admin/dashboard
@@ -110,7 +115,7 @@ Semua endpoint API v2 berada di prefix:
 - POST /kb-api/v2/auth/logout
 
 ### B. User
-- GET /kb-api/v2/users
+- GET /kb-api/v2/users (belum punya route di kode saat ini)
 - GET /kb-api/v2/users/roles
 - GET /kb-api/v2/users/{id}
 - POST /kb-api/v2/users
@@ -167,6 +172,12 @@ Untuk endpoint yang berisi list data, format umumnya adalah:
 ## 6. Catatan Penting
 
 - Modul halaman admin dibuat untuk kebutuhan administratif yang jarang dipakai.
+- Halaman `/kb-admin/setup` hanya aktif saat belum ada super admin; setelah itu
+  membalas 404.
+- Halaman `/kb-admin/dashboard`, `/kb-admin/users`, dan `/kb-admin/tokens` wajib
+  login aplikasi dengan role SuperAdmin (filter `auth` + `access`).
+- Endpoint `/kb-api/v2/auth/login` menerima username/email + password dan
+  mengembalikan JWT. Token inilah yang dipakai untuk request lain.
 - Fokus utama adalah API untuk manajemen user, role, token, serta data pegawai dan database.
 - Struktur tabel untuk modul manajemen user/token menggunakan prefix:
   - tb_kb_user
@@ -181,6 +192,8 @@ Untuk endpoint yang berisi list data, format umumnya adalah:
 3. Atur environment dengan variabel:
    - base_url = http://localhost:8080
    - token = (kosong dulu)
+   - admin_username = (username super admin)
+   - admin_password = (password super admin)
 
 ### B. Setup Super Admin
 1. Buat request method POST.
